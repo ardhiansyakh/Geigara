@@ -3,109 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Atur Ulang Password - Monitoring Radiasi</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-    </style>
+    <meta name="description" content="Atur ulang password baru untuk akun konsol Geigara.">
+    <title>Password Baru, Geigara Monitoring Radiasi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/geigara.css">
 </head>
-<body class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-slate-800">
+<body>
+    <div class="auth-shell">
+        <aside class="auth-aside" aria-label="Informasi instrumen Geigara">
+            <a href="{{ route('login') }}" class="wordmark" aria-label="Geigara Beranda">
+                <svg class="wordmark__mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+                    <path d="M12 3v5M4.2 16.5l4.3-2.5M19.8 16.5l-4.3-2.5"/>
+                </svg>
+                <span>Geigara</span>
+            </a>
 
-    <div class="sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="flex justify-center">
-            <div class="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow-md">
-                <i class="fa-solid fa-lock-open"></i>
+            <div class="auth-aside__body">
+                <h1>Tetapkan password baru</h1>
+                <p class="auth-aside__lead">
+                    Password baru langsung menggantikan kredensial lama dan dapat langsung dipakai masuk ke konsol monitoring.
+                </p>
             </div>
-        </div>
-        <h2 class="mt-4 text-center text-2xl font-bold tracking-tight text-slate-900">
-            Password Baru
-        </h2>
-        <p class="mt-1 text-center text-sm text-slate-600">
-            Silakan masukkan password baru untuk akun Anda
-        </p>
-    </div>
 
-    <div class="mt-6 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div class="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-2xl sm:px-10">
+            <p class="panel-sub">THE INOTS, Unit Pemantauan Radiologi</p>
+        </aside>
 
-            <!-- Flash Alert Error -->
-            @if($errors->any())
-                <div class="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
-                    <div class="flex items-center gap-2 font-medium mb-1 text-rose-700">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                        <span>Terjadi kesalahan:</span>
-                    </div>
-                    <ul class="list-disc list-inside text-xs space-y-0.5">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <!-- Form Reset Password -->
-            <form action="{{ route('password.update') }}" method="POST" class="space-y-4">
-                @csrf
-                <input type="hidden" name="token" value="{{ $token }}">
-                <input type="hidden" name="email" value="{{ $email }}">
-
-                <!-- Password Baru -->
-                <div>
-                    <label for="password" class="block text-sm font-medium text-slate-700 mb-1">
-                        Password Baru
-                    </label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                            <i class="fa-solid fa-lock"></i>
-                        </span>
-                        <input id="password" name="password" type="password" required autofocus
-                            placeholder="Minimal 6 karakter"
-                            class="block w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
-                    </div>
+        <main class="auth-main">
+            <div class="auth-panel">
+                <div class="auth-panel__head">
+                    <h2>Password baru</h2>
+                    <p class="auth-panel__sub">Masukkan dan ulangi password baru untuk akun Anda.</p>
                 </div>
 
-                <!-- Konfirmasi Password Baru -->
-                <div>
-                    <label for="password_confirmation" class="block text-sm font-medium text-slate-700 mb-1">
-                        Ulangi Password Baru
-                    </label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                            <i class="fa-solid fa-shield-halved"></i>
-                        </span>
-                        <input id="password_confirmation" name="password_confirmation" type="password" required
+                @if($errors->any())
+                    <div class="alert-bar alert-bar--bad" role="alert">
+                        <div class="alert-bar__content">
+                            <span class="alert-bar__title">Gagal memperbarui password</span>
+                            <ul class="error-list">
+                                @foreach($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
+
+                <form action="{{ route('password.update') }}" method="POST" class="form-stack">
+                    @csrf
+                    <input type="hidden" name="token" value="{{ $token }}">
+                    <input type="hidden" name="email" value="{{ $email }}">
+
+                    <div class="field">
+                        <label for="password" class="field__label">Password baru</label>
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            autocomplete="new-password"
+                            required
+                            autofocus
+                            placeholder="Minimal 4 karakter"
+                            class="field__input"
+                            @if($errors->has('password')) aria-invalid="true" @endif
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="password_confirmation" class="field__label">Ulangi password baru</label>
+                        <input
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            type="password"
+                            autocomplete="new-password"
+                            required
                             placeholder="Ketik ulang password baru"
-                            class="block w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                            class="field__input"
+                        >
                     </div>
-                </div>
 
-                <!-- Tombol Simpan -->
-                <div class="pt-2">
-                    <button type="submit"
-                        class="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition">
-                        <i class="fa-solid fa-check"></i>
-                        Simpan Password Baru
+                    <button type="submit" class="btn btn--primary btn--full">
+                        Simpan password baru
                     </button>
+                </form>
+
+                <div class="auth-foot">
+                    <a href="{{ route('login') }}" class="inline-link">Kembali ke halaman login</a>
                 </div>
-            </form>
-
-            <!-- Kembali ke Login -->
-            <div class="mt-6 text-center border-t border-slate-100 pt-5 text-sm">
-                <a href="{{ route('login') }}" class="font-semibold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-arrow-left text-xs"></i>
-                    Kembali ke Halaman Login
-                </a>
             </div>
-
-        </div>
-
-        <p class="text-center text-xs text-slate-400 mt-6">
-            Sistem Monitoring Radiasi Ruang Tunggu Radiologi
-        </p>
+        </main>
     </div>
-
 </body>
 </html>

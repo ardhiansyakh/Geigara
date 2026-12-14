@@ -1,434 +1,399 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistem Monitoring Radiasi Ruang Tunggu Radiologi - GEIGARA</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
-        rel="stylesheet">
-    <!-- Chart.js -->
+    <meta name="description" content="Konsol pemantauan laju radiasi Geiger-Muller dan lingkungan ruang tunggu radiologi secara waktu nyata.">
+    <title>Konsol Monitoring Radiasi, Geigara</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/geigara.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-        }
-
-        .mono-font {
-            font-family: 'JetBrains Mono', monospace;
-        }
-    </style>
 </head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="container topbar__inner">
+                <div class="brand-group">
+                    <a href="{{ route('dashboard') }}" class="wordmark" aria-label="Geigara Beranda Konsol">
+                        <svg class="wordmark__mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+                            <path d="M12 3v5M4.2 16.5l4.3-2.5M19.8 16.5l-4.3-2.5"/>
+                        </svg>
+                        <span>Geigara</span>
+                    </a>
 
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+                    <span class="topbar__divider" aria-hidden="true"></span>
 
-    <!-- HEADER / NAVBAR -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col sm:flex-row items-center justify-between py-3.5 gap-4">
-
-                <!-- Judul & Status ESP32 -->
-                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl shadow-sm">
-                            <i class="fa-solid fa-radiation"></i>
-                        </div>
-                        <div>
-                            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-                                Sistem Monitoring Radiasi Ruang Tunggu Radiologi
-                            </h1>
-                            <p class="text-xs text-slate-500 flex items-center gap-2">
-                                <span>Sensor Geiger-Müller (ESP32)</span>
-                                <span class="text-slate-300">•</span>
-                                <span id="esp-status-indicator"
-                                    class="inline-flex items-center gap-1 font-medium text-slate-500">
-                                    <span id="esp-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                                    <span id="esp-status-text">Alat ESP32 Belum Terhubung</span>
-                                </span>
-                            </p>
-                        </div>
+                    <div class="topbar__context">
+                        <span class="topbar__title">Ruang Tunggu Radiologi, Sensor Geiger-Muller ESP32</span>
+                        <span id="esp-status-indicator" class="sensor-pill" role="status" aria-live="polite">
+                            <span id="esp-dot" class="sensor-dot" aria-hidden="true"></span>
+                            <span id="esp-status-text">Alat ESP32 belum terhubung</span>
+                        </span>
                     </div>
                 </div>
 
-                <!-- Jam Digital Real-Time & Profil Pengguna -->
-                <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
-
-                    <!-- Widget Jam -->
-                    <div class="bg-slate-100 border border-slate-200 rounded-xl px-4 py-1.5 text-right">
-                        <div id="live-date" class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                            Memuat Tanggal...
-                        </div>
-                        <div class="mono-font text-lg font-bold text-slate-800 flex items-center justify-end gap-1">
-                            <span id="clock-hours">00</span>
-                            <span class="text-slate-400">:</span>
-                            <span id="clock-minutes">00</span>
-                            <span class="text-slate-400">:</span>
-                            <span id="clock-seconds" class="text-emerald-600">00</span>
-                            <span class="text-xs font-sans font-medium text-slate-500 ml-1">WIB</span>
-                        </div>
+                <div class="topbar__right">
+                    <div class="clock-box" aria-label="Waktu konsol">
+                        <span id="live-date" class="clock-box__date">Memuat tanggal&hellip;</span>
+                        <span class="clock-box__time">
+                            <span id="clock-hours">00</span>:<span id="clock-minutes">00</span>:<span id="clock-seconds" class="clock-box__sec">00</span>
+                            <span class="clock-box__tz">WIB</span>
+                        </span>
                     </div>
 
-                    <!-- User Profil & Tombol Logout -->
-                    <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
-                        <div class="hidden md:block text-right">
-                            <div class="text-xs font-bold text-slate-800 flex items-center justify-end gap-1.5">
+                    <div class="operator-bar">
+                        <div class="operator-meta">
+                            <div class="operator-meta__row">
                                 <span>{{ Auth::user()->user ?? (Auth::user()->username ?? 'Admin') }}</span>
                                 @if (Auth::user()->isAdmin())
-                                    <span
-                                        class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-rose-100 text-rose-700 border border-rose-200 flex items-center gap-0.5">
-                                        <i class="fa-solid fa-crown text-[8px] text-rose-500"></i> Admin
-                                    </span>
+                                    <span class="chip chip--accent">Admin</span>
                                 @else
-                                    <span
-                                        class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-100 text-slate-600 border border-slate-200">
-                                        User Biasa
-                                    </span>
+                                    <span class="chip">User biasa</span>
                                 @endif
                             </div>
-                            <div
-                                class="text-[11px] text-emerald-600 font-medium flex items-center justify-end gap-1 mt-0.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                                <span>&#64;{{ Auth::user()->user ?? (Auth::user()->username ?? 'admin') }}</span>
-                                @if (!Auth::user()->isAdmin())
-                                    <span class="text-[10px] text-slate-400 font-normal italic">(Lihat Saja)</span>
-                                @endif
-                            </div>
+                            <span class="operator-meta__handle">&#64;{{ Auth::user()->user ?? (Auth::user()->username ?? 'admin') }}</span>
                         </div>
 
                         @if (Auth::user()->isAdmin())
-                            <!-- Tombol Kelola User (Khusus Admin) -->
-                            <button onclick="openUserModal()" title="Kelola Pengguna & Jadikan Admin"
-                                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition shadow-sm">
-                                <i class="fa-solid fa-users-gear"></i>
-                                <span class="hidden sm:inline">Kelola User</span>
+                            <button type="button" onclick="openUserModal()" class="btn btn--sm" title="Kelola pengguna dan hak akses">
+                                <svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="9" cy="7" r="4"/>
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                                </svg>
+                                <span class="btn__label-desktop">Kelola user</span>
                             </button>
                         @endif
 
-                        <!-- Tombol Keluar -->
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-                            <button type="submit" title="Keluar dari akun"
-                                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-rose-50 hover:text-rose-600 border border-slate-200 hover:border-rose-200 rounded-xl transition shadow-sm">
-                                <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                                <span class="hidden sm:inline">Keluar</span>
+                            <button type="submit" class="btn btn--quiet btn--sm" title="Keluar dari akun">
+                                <svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                    <polyline points="16 17 21 12 16 7"/>
+                                    <line x1="21" y1="12" x2="9" y2="12"/>
+                                </svg>
+                                <span class="btn__label-desktop">Keluar</span>
                             </button>
                         </form>
                     </div>
-
-                </div>
-
-            </div>
-        </div>
-    </header>
-
-    <!-- KONTEN UTAMA DASHBOARD -->
-    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
-
-        <!-- Flash Pesan Sukses -->
-        @if (session('success'))
-            <div id="flash-alert"
-                class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between shadow-sm">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
-                    <span>{{ session('success') }}</span>
-                </div>
-                <button onclick="document.getElementById('flash-alert').style.display='none'"
-                    class="text-emerald-600 hover:text-emerald-800 text-xs font-bold">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
-            </div>
-        @endif
-
-        <!-- Flash Pesan Error / Akses Ditolak -->
-        @if (session('error'))
-            <div id="flash-error"
-                class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between shadow-sm">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-triangle-exclamation text-rose-600 text-lg"></i>
-                    <span>{{ session('error') }}</span>
-                </div>
-                <button onclick="document.getElementById('flash-error').style.display='none'"
-                    class="text-rose-600 hover:text-rose-800 text-xs font-bold">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
-            </div>
-        @endif
-
-        <!-- BANNER PERINGATAN (HANYA MUNCUL JIKA WASPADA ATAU BERBAHAYA) -->
-        <div id="status-alert-banner"
-            class="hidden rounded-2xl p-4 sm:p-5 border items-center justify-between gap-4 transition-all">
-            <div class="flex items-center gap-3.5">
-                <div id="banner-icon-bg" class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0">
-                    <i id="banner-icon" class="fa-solid fa-triangle-exclamation"></i>
-                </div>
-                <div>
-                    <h3 id="banner-title" class="font-bold text-sm sm:text-base"></h3>
-                    <p id="banner-desc" class="text-xs sm:text-sm mt-0.5"></p>
                 </div>
             </div>
-            <div class="shrink-0">
-                <span id="banner-badge"
-                    class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider"></span>
-            </div>
-        </div>
+        </header>
 
-        <!-- 4 KARTU INFORMASI UTAMA -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <main class="container main-console">
+            <h1 class="visually-hidden">Konsol Monitoring Radiasi Ruang Tunggu Radiologi</h1>
 
-            <!-- KARTU 1: STATUS RADIASI RUANG TUNGGU -->
-            <div id="card-status-box"
-                class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
-                <div>
-                    <span
-                        class="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5">
-                        <i class="fa-solid fa-shield-halved text-slate-400"></i> Status Radiasi Ruang Tunggu
-                    </span>
-                    <div class="mt-3">
-                        <span id="status-badge"
-                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-base font-extrabold uppercase bg-slate-100 text-slate-500 border border-slate-300">
-                            <i id="status-icon" class="fa-solid fa-power-off text-slate-400"></i>
-                            <span id="status-text">ALAT OFFLINE</span>
-                        </span>
+            @if (session('success'))
+                <div id="flash-alert" class="alert-bar alert-bar--ok" role="status">
+                    <div class="alert-bar__content">
+                        <span class="alert-bar__desc">{{ session('success') }}</span>
                     </div>
-                    <p id="status-desc" class="text-xs text-slate-500 mt-3 leading-relaxed">
-                        Alat deteksi (ESP32/GM/DHT22) tidak dicolok / terputus. Dashboard tidak melakukan deteksi
-                        mandiri.
-                    </p>
+                    <button type="button" class="alert-bar__close" aria-label="Tutup notifikasi"
+                        onclick="document.getElementById('flash-alert').hidden = true">
+                        <svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
+            @endif
 
-                <div
-                    class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>Ambang Batas Normal:</span>
-                    <span class="font-semibold text-slate-700">&lt; 50 CPM (Aman)</span>
+            @if (session('error'))
+                <div id="flash-error" class="alert-bar alert-bar--bad" role="alert">
+                    <div class="alert-bar__content">
+                        <span class="alert-bar__desc">{{ session('error') }}</span>
+                    </div>
+                    <button type="button" class="alert-bar__close" aria-label="Tutup pesan kesalahan"
+                        onclick="document.getElementById('flash-error').hidden = true">
+                        <svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
-            </div>
+            @endif
 
-            <!-- KARTU 2: TINGKAT RADIASI (SATUAN UTAMA: CPM) -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span
-                            class="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5">
-                            <i class="fa-solid fa-radiation text-emerald-600"></i> Laju Radiasi
-                        </span>
-                        <span class="text-[11px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                            Geiger GM
-                        </span>
-                    </div>
-                    <div class="mt-2 flex items-baseline gap-1.5">
-                        <span id="cpm-value" class="mono-font text-3xl sm:text-4xl font-extrabold text-slate-400">
-                            --
-                        </span>
-                        <span class="text-sm font-bold text-slate-500">CPM</span>
-                    </div>
-                    <div class="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                        <span>Konversi Dosis:</span>
-                        <span class="font-bold text-slate-600 font-mono"><span id="radiation-value">--</span>
-                            µSv/h</span>
-                    </div>
+            <div id="status-alert-banner" class="alert-bar" role="alert" hidden>
+                <div class="alert-bar__content">
+                    <strong id="banner-title" class="alert-bar__title"></strong>
+                    <span id="banner-desc" class="alert-bar__desc"></span>
                 </div>
-
-                <!-- Progress Bar Radiasi CPM -->
-                <div class="mt-4">
-                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                        <div id="radiation-progress" class="bg-slate-300 h-full transition-all duration-300"
-                            style="width: 0%;"></div>
-                    </div>
-                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
-                        <span>0</span>
-                        <span>50 (Aman)</span>
-                        <span>150 (Waspada)</span>
-                        <span>300+ CPM</span>
-                    </div>
-                </div>
+                <span id="banner-badge" class="chip chip--lg"></span>
             </div>
 
-            <!-- KARTU 3: SUHU LINGKUNGAN RUANGAN -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
-                <div>
-                    <span
-                        class="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5">
-                        <i class="fa-solid fa-temperature-half text-amber-500"></i> Suhu Ruangan
-                    </span>
-                    <div class="mt-2 flex items-baseline gap-1.5">
-                        <span id="temp-value" class="mono-font text-3xl sm:text-4xl font-extrabold text-slate-400">
-                            --
-                        </span>
-                        <span class="text-sm font-bold text-slate-500">°C</span>
+            <!-- SIGNATURE BENCH: Calibrated Geiger-Muller Readout + DHT22 Environment -->
+            <section aria-label="Pembacaan instrumen saat ini">
+                <div class="panels bench-grid">
+                    <div id="card-status-box" class="dosimeter-lead">
+                        <div class="dosimeter-lead__head">
+                            <div class="dosimeter-lead__title">
+                                <span class="panel-label">Laju radiasi ruang tunggu</span>
+                                <span class="panel-sub">Tabung Geiger-Muller, ambang normal di bawah 50 CPM</span>
+                            </div>
+                            <span id="status-badge" class="chip chip--lg" role="status">
+                                <span id="status-text">Alat offline</span>
+                            </span>
+                        </div>
+
+                        <div class="dosimeter-readout">
+                            <div class="reading-primary">
+                                <span id="cpm-value" class="reading-figure reading-figure--muted">N/A</span>
+                                <span class="reading-unit">CPM</span>
+                            </div>
+
+                            <div class="reading-secondary">
+                                <span class="panel-sub">Konversi dosis</span>
+                                <span class="reading-secondary__val"><span id="radiation-value">N/A</span>&nbsp;µSv/h</span>
+                            </div>
+                        </div>
+
+                        <p id="status-desc" class="dosimeter-desc">
+                            Alat deteksi (ESP32, sensor GM, DHT22) tidak terhubung. Konsol tidak membuat angka pembacaan secara mandiri.
+                        </p>
+
+                        <div class="scale-meter" aria-label="Skala laju radiasi 0 hingga 300 CPM">
+                            <div class="scale-meter__track">
+                                <div id="radiation-progress" class="scale-meter__fill"></div>
+                            </div>
+                            <div class="scale-meter__ticks">
+                                <span>0</span>
+                                <span>50 Aman</span>
+                                <span>150 Waspada</span>
+                                <span>300+ CPM</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                        <span>Konversi:</span>
-                        <span class="font-bold text-slate-600 font-mono"><span id="temp-f-value">--</span> °F</span>
+
+                    <div class="env-stack">
+                        <div class="env-cell">
+                            <div class="env-cell__top">
+                                <span class="panel-label">Suhu ruangan</span>
+                                <span class="chip chip--cool">DHT22</span>
+                            </div>
+
+                            <div class="env-cell__reading">
+                                <span id="temp-value" class="env-figure env-figure--muted">N/A</span>
+                                <span class="env-unit">°C</span>
+                            </div>
+
+                            <div class="env-cell__foot">
+                                <span>Konversi <strong class="measured text-ink"><span id="temp-f-value">N/A</span>&nbsp;°F</strong></span>
+                                <span id="temp-status-text" class="text-muted">Menunggu alat</span>
+                            </div>
+                        </div>
+
+                        <div class="env-cell">
+                            <div class="env-cell__top">
+                                <span class="panel-label">Kelembapan udara</span>
+                                <span class="panel-sub">Ideal 45% sampai 70%</span>
+                            </div>
+
+                            <div class="env-cell__reading">
+                                <span id="humidity-value" class="env-figure env-figure--muted">N/A</span>
+                                <span class="env-unit">% RH</span>
+                            </div>
+
+                            <div class="env-cell__foot">
+                                <span>Kondisi udara</span>
+                                <span id="humidity-status-text" class="text-muted">Menunggu alat</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
+            </section>
 
-                <div
-                    class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>Status Suhu:</span>
-                    <span id="temp-status-text" class="font-semibold text-slate-400">Menunggu Alat</span>
-                </div>
-            </div>
-
-            <!-- KARTU 4: KELEMBAPAN UDARA -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
-                <div>
-                    <span
-                        class="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5">
-                        <i class="fa-solid fa-droplet text-blue-500"></i> Kelembapan Udara
-                    </span>
-                    <div class="mt-2 flex items-baseline gap-1.5">
-                        <span id="humidity-value"
-                            class="mono-font text-3xl sm:text-4xl font-extrabold text-slate-400">
-                            --
-                        </span>
-                        <span class="text-sm font-bold text-slate-500">% RH</span>
+            <!-- TELEMETRY CHARTS: Single Y-Axis Small Multiples -->
+            <section aria-label="Grafik tren sensor waktu nyata">
+                <div class="panels charts-grid">
+                    <div class="chart-panel">
+                        <div class="chart-panel__head">
+                            <div>
+                                <h2 class="chart-panel__title">Tren laju radiasi</h2>
+                                <p class="panel-sub">Riwayat pembacaan CPM yang dikirim ESP32</p>
+                            </div>
+                            <span class="chart-legend-item">
+                                <span class="chart-swatch" aria-hidden="true"></span>
+                                <span>Radiasi (CPM)</span>
+                            </span>
+                        </div>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="radiationChart" role="img" aria-label="Grafik garis laju radiasi dalam satuan CPM"></canvas>
+                        </div>
                     </div>
-                    <div class="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                        <span>Kondisi Udara:</span>
-                        <span id="humidity-status-text" class="font-bold text-slate-400">Menunggu Alat</span>
+
+                    <div class="chart-panel">
+                        <div class="chart-panel__head">
+                            <div>
+                                <h2 class="chart-panel__title">Tren suhu ruangan</h2>
+                                <p class="panel-sub">Sumbu terpisah agar skala temperatur terbaca akurat</p>
+                            </div>
+                            <span class="chart-legend-item">
+                                <span class="chart-swatch chart-swatch--temp" aria-hidden="true"></span>
+                                <span>Suhu (°C)</span>
+                            </span>
+                        </div>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="tempChart" role="img" aria-label="Grafik garis suhu ruangan dalam derajat Celsius"></canvas>
+                        </div>
                     </div>
                 </div>
+            </section>
 
-                <div
-                    class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>Rentang Ideal:</span>
-                    <span class="font-semibold text-slate-600">45% - 70%</span>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- GRAFIK REAL-TIME PEMANTAUAN RADIASI (CPM) & SUHU -->
-        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-chart-line text-emerald-600"></i>
-                        Grafik Pemantauan Radiasi Real-Time
-                    </h2>
-                    <p class="text-xs text-slate-500">
-                        Riwayat laju radiasi (CPM) dan temperatur ruangan (°C) yang dikirim oleh ESP32
-                    </p>
-                </div>
-                <div class="flex items-center gap-3 text-xs text-slate-600">
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3 h-1 bg-emerald-500 rounded"></span> Radiasi (CPM)
-                    </span>
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3 h-1 bg-amber-500 rounded"></span> Suhu (°C)
-                    </span>
-                </div>
-            </div>
-
-            <!-- Canvas Grafik -->
-            <div class="w-full h-72 sm:h-80 relative">
-                <canvas id="radiationChart"></canvas>
-            </div>
-        </div>
-
-        <!-- TABEL LOG DATA SENSOR REAL-TIME -->
-        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                            <i class="fa-solid fa-table-list text-slate-600"></i>
-                            Log Data Sensor Real-Time
-                        </h2>
-                        <p class="text-xs text-slate-500">Tersimpan otomatis saat ESP32 mengirim data radiasi</p>
+            <!-- SENSOR AUDIT LOG TABLE -->
+            <section class="log-section" aria-label="Log data sensor">
+                <div class="section-bar">
+                    <div class="section-bar__copy">
+                        <h2>Log data sensor</h2>
+                        <p class="panel-sub">Rekaman tersimpan otomatis ke database setiap kali ESP32 mengirim pembacaan.</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="section-bar__actions">
+                        <button type="button" onclick="exportToCSV()" class="btn btn--sm">
+                            <svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span>Ekspor CSV</span>
+                        </button>
+
                         @if (Auth::user()->isAdmin())
-                            <button onclick="clearAllData()"
-                                title="Kosongkan seluruh data di database (Aksi Administrator)"
-                                class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
-                                <i class="fa-solid fa-trash-can"></i> Kosongkan Data
+                            <button type="button" onclick="clearAllData()" class="btn btn--danger btn--sm"
+                                title="Kosongkan seluruh data di database">
+                                <svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                </svg>
+                                <span>Kosongkan data</span>
                             </button>
                         @else
-                            <span title="Hanya Administrator yang dapat mengosongkan riwayat data"
-                                class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-400 text-xs font-semibold flex items-center gap-1.5 cursor-not-allowed select-none">
-                                <i class="fa-solid fa-lock text-[10px]"></i> Mode Lihat Saja
+                            <span class="chip" title="Hanya Administrator yang dapat mengosongkan riwayat data">
+                                Mode lihat saja
                             </span>
                         @endif
-                        <button onclick="exportToCSV()"
-                            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-download"></i> Ekspor CSV
-                        </button>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto max-h-72">
-                    <table class="w-full text-left text-xs">
-                        <thead
-                            class="bg-slate-50 text-slate-500 uppercase border-y border-slate-200 font-semibold text-[10px]">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
                             <tr>
-                                <th class="py-2.5 px-3">Tanggal</th>
-                                <th class="py-2.5 px-3">Waktu</th>
-                                <th class="py-2.5 px-3">Radiasi (CPM)</th>
-                                <th class="py-2.5 px-3">Dosis (µSv/h)</th>
-                                <th class="py-2.5 px-3">Status</th>
-                                <th class="py-2.5 px-3">Suhu</th>
-                                <th class="py-2.5 px-3">Kelembapan</th>
+                                <th scope="col">Tanggal</th>
+                                <th scope="col">Waktu</th>
+                                <th scope="col">Radiasi</th>
+                                <th scope="col">Dosis</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Suhu</th>
+                                <th scope="col">Kelembapan</th>
                             </tr>
                         </thead>
-                        <tbody id="telemetry-table-body" class="divide-y divide-slate-100 text-slate-700 font-mono">
+                        <tbody id="telemetry-table-body">
                             <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-400 font-sans text-xs">
-                                    <i class="fa-solid fa-inbox text-slate-300 text-2xl block mb-2"></i>
-                                    Belum ada data dari ESP32. Hubungkan alat untuk mulai menerima data...
+                                <td colspan="7" class="data-table__empty">
+                                    Belum ada data dari ESP32. Hubungkan perangkat sensor untuk mulai merekam pembacaan.
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
 
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Terakhir diperbarui: <span id="last-update-time" class="font-bold text-slate-700">Belum ada
-                        data</span></span>
-                <span>Interval Cek: <strong class="text-slate-700">1.5 Detik</strong></span>
+                <div class="log-meta-bar">
+                    <span>Terakhir diperbarui: <strong id="last-update-time" class="measured">Belum ada data</strong></span>
+                    <span>Interval pembaruan <strong class="measured">1,5 detik</strong></span>
+                </div>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <div class="container site-footer__inner">
+                <span>© 2026 THE INOTS, Sistem Monitoring Radiasi Ruang Tunggu Radiologi</span>
+                <span>Sensor Geiger-Muller ESP32, satuan Counts Per Minute (CPM)</span>
+            </div>
+        </footer>
+    </div>
+
+    @if (Auth::user()->isAdmin())
+        <div id="user-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+            <div class="modal-dialog">
+                <div class="modal-dialog__head">
+                    <div>
+                        <h3 id="user-modal-title">Manajemen pengguna dan hak akses</h3>
+                        <p class="panel-sub">Atur peran Administrator dan pengguna biasa secara langsung.</p>
+                    </div>
+                    <button type="button" class="alert-bar__close" onclick="closeUserModal()" aria-label="Tutup dialog">
+                        <svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="modal-alert" class="modal-alert" hidden></div>
+
+                <div class="modal-dialog__body">
+                    <div class="field__row">
+                        <span class="panel-label">Daftar akun terdaftar</span>
+                        <button type="button" onclick="loadUsersList()" class="btn btn--quiet btn--sm">
+                            Muat ulang
+                        </button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Username</th>
+                                    <th scope="col">Hak akses</th>
+                                    <th scope="col">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-list-tbody">
+                                <tr>
+                                    <td colspan="3" class="data-table__empty">Memuat daftar akun&hellip;</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="role-note">
+                        <strong>Penjelasan hak akses</strong>
+                        <ul>
+                            <li><strong>Admin:</strong> Dapat mengosongkan riwayat data radiasi dan mengubah peran pengguna lain.</li>
+                            <li><strong>User biasa:</strong> Hanya dapat melihat pembacaan, grafik, dan mengekspor riwayat log.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="modal-dialog__foot">
+                    <button type="button" onclick="closeUserModal()" class="btn btn--sm">Tutup</button>
+                </div>
             </div>
         </div>
+    @endif
 
-    </main>
-
-    <!-- FOOTER -->
-    <footer class="bg-white border-t border-slate-200 py-3.5 px-4 text-center text-xs text-slate-500">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div>
-                © 2026 THE INOTS - Sistem Monitoring Radiasi Pada Ruang Tunggu Radiologi
-            </div>
-            <div class="text-slate-400">
-                Sensor Geiger-Müller (ESP32) • Satuan Counts Per Minute (CPM) • MySQL Laragon
-            </div>
-        </div>
-    </footer>
-
-    <!-- JAVASCRIPT REAL-TIME LOGIC -->
     <script>
-        // State Global Aplikasi
         const state = {
             chart: null,
-            chartData: {
-                labels: [],
-                cpm: [],
-                temp: []
-            },
+            tempChart: null,
             historyRecords: [],
             lastId: 0,
         };
 
-        // 1. UPDATE JAM DIGITAL SETIAP DETIK
+        function readToken(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 1. Live digital instrument clock
         function updateClock() {
             const now = new Date();
             const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -436,128 +401,118 @@
 
             document.getElementById('live-date').innerText =
                 `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
-
-            const h = String(now.getHours()).padStart(2, '0');
-            const m = String(now.getMinutes()).padStart(2, '0');
-            const s = String(now.getSeconds()).padStart(2, '0');
-
-            document.getElementById('clock-hours').innerText = h;
-            document.getElementById('clock-minutes').innerText = m;
-            document.getElementById('clock-seconds').innerText = s;
+            document.getElementById('clock-hours').innerText = String(now.getHours()).padStart(2, '0');
+            document.getElementById('clock-minutes').innerText = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock-seconds').innerText = String(now.getSeconds()).padStart(2, '0');
         }
         setInterval(updateClock, 1000);
         updateClock();
 
-        // 2. INISIALISASI GRAFIK REAL-TIME (SATUAN CPM & SUHU)
+        // 2. Initialize single-axis charts using CSS tokens (no hardcoded hex)
         function initChart() {
-            const ctx = document.getElementById('radiationChart').getContext('2d');
-            state.chart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: [],
-                    datasets: [{
-                            label: 'Laju Radiasi (CPM)',
-                            data: [],
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                            borderWidth: 2,
-                            fill: true,
-                            tension: 0.35,
-                            pointRadius: 3,
-                            pointHoverRadius: 6,
-                            yAxisID: 'yCpm'
-                        },
-                        {
-                            label: 'Suhu Ruangan (°C)',
-                            data: [],
-                            borderColor: '#f59e0b',
-                            backgroundColor: 'transparent',
-                            borderWidth: 2,
-                            borderDash: [4, 4],
-                            tension: 0.35,
-                            pointRadius: 2,
-                            pointHoverRadius: 5,
-                            yAxisID: 'yTemp'
-                        }
-                    ]
+            const cool = readToken('--color-cool');
+            const accent = readToken('--color-accent');
+            const rule = readToken('--color-rule');
+            const muted = readToken('--color-muted');
+            const paper2 = readToken('--color-paper-2');
+            const ink = readToken('--color-ink');
+            const monoFont = readToken('--font-outlier');
+
+            const commonOptions = (unitLabel, minVal, maxVal) => ({
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: paper2,
+                        titleColor: ink,
+                        bodyColor: ink,
+                        borderColor: rule,
+                        borderWidth: 1,
+                        padding: 10,
+                        titleFont: { family: monoFont, size: 12 },
+                        bodyFont: { family: monoFont, size: 12 }
+                    }
                 },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: {
-                        mode: 'index',
-                        intersect: false
-                    },
-                    scales: {
-                        x: {
-                            grid: {
-                                color: 'rgba(0, 0, 0, 0.04)'
-                            },
-                            ticks: {
-                                font: {
-                                    size: 10
-                                },
-                                maxRotation: 0,
-                                autoSkip: true,
-                                maxTicksLimit: 10
-                            }
-                        },
-                        yCpm: {
-                            type: 'linear',
-                            position: 'left',
-                            suggestedMin: 0,
-                            suggestedMax: 100,
-                            grid: {
-                                color: 'rgba(0, 0, 0, 0.05)'
-                            },
-                            ticks: {
-                                font: {
-                                    size: 10
-                                },
-                                callback: val => val + ' CPM'
-                            }
-                        },
-                        yTemp: {
-                            type: 'linear',
-                            position: 'right',
-                            suggestedMin: 20,
-                            suggestedMax: 40,
-                            grid: {
-                                drawOnChartArea: false
-                            },
-                            ticks: {
-                                font: {
-                                    size: 10
-                                },
-                                callback: val => val + '°C'
-                            }
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        border: { color: rule },
+                        ticks: {
+                            color: muted,
+                            font: { family: monoFont, size: 11 },
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 7
                         }
                     },
-                    plugins: {
-                        legend: {
-                            position: 'top',
-                            labels: {
-                                boxWidth: 12,
-                                font: {
-                                    size: 11
-                                }
-                            }
+                    y: {
+                        suggestedMin: minVal,
+                        suggestedMax: maxVal,
+                        border: { display: false },
+                        grid: { color: rule, lineWidth: 1 },
+                        ticks: {
+                            color: muted,
+                            maxTicksLimit: 5,
+                            font: { family: monoFont, size: 11 },
+                            callback: val => `${val} ${unitLabel}`
                         }
                     }
                 }
             });
+
+            const radCtx = document.getElementById('radiationChart').getContext('2d');
+            state.chart = new Chart(radCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Laju radiasi (CPM)',
+                        data: [],
+                        borderColor: cool,
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        fill: false,
+                        tension: 0.2,
+                        pointRadius: 2,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: cool
+                    }]
+                },
+                options: commonOptions('CPM', 0, 100)
+            });
+
+            const tempCtx = document.getElementById('tempChart').getContext('2d');
+            state.tempChart = new Chart(tempCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Suhu ruangan (°C)',
+                        data: [],
+                        borderColor: accent,
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        fill: false,
+                        tension: 0.2,
+                        pointRadius: 2,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: accent
+                    }]
+                },
+                options: commonOptions('°C', 20, 40)
+            });
         }
 
-        // 3. UPDATE TAMPILAN STATUS (AMAN, WASPADA, BERBAHAYA)
+        // 3. Update radiation status UI
         function updateStatusUI(status, cpm, radiation) {
             const badge = document.getElementById('status-badge');
-            const icon = document.getElementById('status-icon');
             const text = document.getElementById('status-text');
             const desc = document.getElementById('status-desc');
             const cardBox = document.getElementById('card-status-box');
             const banner = document.getElementById('status-alert-banner');
-            const bannerIconBg = document.getElementById('banner-icon-bg');
-            const bannerIcon = document.getElementById('banner-icon');
             const bannerTitle = document.getElementById('banner-title');
             const bannerDesc = document.getElementById('banner-desc');
             const bannerBadge = document.getElementById('banner-badge');
@@ -565,174 +520,139 @@
 
             const statusUpper = (status || 'AMAN').toUpperCase();
 
-            badge.className =
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-base font-extrabold uppercase border ';
-            cardBox.className = 'bg-white rounded-2xl p-5 border shadow-sm flex flex-col justify-between ';
-
             if (statusUpper === 'AMAN') {
-                badge.className += 'bg-emerald-100 text-emerald-800 border-emerald-300';
-                cardBox.className += 'border-emerald-200';
-                icon.className = 'fa-solid fa-circle-check text-emerald-600';
-                text.innerText = 'AMAN';
-                desc.innerText =
-                    'Tingkat radiasi latar berada dalam batas normal dan aman bagi pasien & pengunjung (< 50 CPM).';
-                radProgress.className = 'bg-emerald-500 h-full transition-all duration-300';
-                banner.classList.add('hidden');
-                banner.classList.remove('flex');
-
+                badge.className = 'chip chip--lg chip--ok';
+                cardBox.className = 'dosimeter-lead dosimeter-lead--ok';
+                text.innerText = 'Aman';
+                desc.innerText = 'Tingkat radiasi latar berada dalam batas normal untuk pasien dan pengunjung (di bawah 50 CPM).';
+                radProgress.className = 'scale-meter__fill scale-meter__fill--ok';
+                banner.hidden = true;
             } else if (statusUpper === 'WASPADA' || statusUpper === 'SEDANG') {
-                badge.className += 'bg-amber-100 text-amber-800 border-amber-300';
-                cardBox.className += 'border-amber-300';
-                icon.className = 'fa-solid fa-triangle-exclamation text-amber-600';
-                text.innerText = 'WASPADA';
-                desc.innerText =
-                    'Peringatan: Tingkat radiasi terdeteksi meningkat (50 - 150 CPM). Pantau kebocoran ruang penyinaran.';
-                radProgress.className = 'bg-amber-500 h-full transition-all duration-300';
+                badge.className = 'chip chip--lg chip--accent';
+                cardBox.className = 'dosimeter-lead dosimeter-lead--warn';
+                text.innerText = 'Waspada';
+                desc.innerText = 'Tingkat radiasi meningkat pada rentang 50 sampai 150 CPM. Periksa ruang penyinaran.';
+                radProgress.className = 'scale-meter__fill scale-meter__fill--warn';
 
-                banner.classList.remove('hidden');
-                banner.classList.add('flex', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
-                banner.classList.remove('bg-rose-50', 'border-rose-200', 'text-rose-900');
-                bannerIconBg.className =
-                    'w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0 bg-amber-200 text-amber-800';
-                bannerIcon.className = 'fa-solid fa-triangle-exclamation';
-                bannerTitle.innerText = 'PERINGATAN: STATUS RADIASI WASPADA';
-                bannerDesc.innerText =
-                    `Laju radiasi terdeteksi ${cpm} CPM (${radiation.toFixed(2)} µSv/h) melebihi batas latar normal 50 CPM.`;
-                bannerBadge.className =
-                    'px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-200 text-amber-900';
-                bannerBadge.innerText = 'WASPADA';
-
+                banner.hidden = false;
+                banner.className = 'alert-bar alert-bar--warn';
+                bannerTitle.innerText = 'Peringatan: status radiasi waspada';
+                bannerDesc.innerText = `Laju radiasi terukur ${cpm} CPM (${radiation.toFixed(2)} µSv/h), melebihi batas latar normal 50 CPM.`;
+                bannerBadge.className = 'chip chip--lg chip--accent';
+                bannerBadge.innerText = 'Waspada';
             } else {
-                badge.className += 'bg-rose-100 text-rose-800 border-rose-300 animate-pulse';
-                cardBox.className += 'border-rose-400';
-                icon.className = 'fa-solid fa-radiation text-rose-600 animate-spin';
-                text.innerText = 'BERBAHAYA';
-                desc.innerText =
-                    'BAHAYA RADIASI TINGGI (> 150 CPM)! Segera lakukan protokol evakuasi dan isolasi ruang tunggu!';
-                radProgress.className = 'bg-rose-600 h-full transition-all duration-300';
+                badge.className = 'chip chip--lg chip--bad';
+                cardBox.className = 'dosimeter-lead dosimeter-lead--bad';
+                text.innerText = 'Berbahaya';
+                desc.innerText = 'Radiasi tinggi di atas 150 CPM. Segera jalankan protokol evakuasi dan isolasi ruang tunggu.';
+                radProgress.className = 'scale-meter__fill scale-meter__fill--bad';
 
-                banner.classList.remove('hidden');
-                banner.classList.add('flex', 'bg-rose-50', 'border-rose-300', 'text-rose-950');
-                banner.classList.remove('bg-amber-50', 'border-amber-200', 'text-amber-900');
-                bannerIconBg.className =
-                    'w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0 bg-rose-200 text-rose-700';
-                bannerIcon.className = 'fa-solid fa-radiation';
-                bannerTitle.innerText = 'BAHAYA RADIASI TINGGI TERDETEKSI!';
-                bannerDesc.innerText =
-                    `Laju radiasi mencapai ${cpm} CPM (${radiation.toFixed(2)} µSv/h). Harap gunakan baju pelindung timbal dan evakuasi!`;
-                bannerBadge.className =
-                    'px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-rose-600 text-white';
-                bannerBadge.innerText = 'BERBAHAYA';
+                banner.hidden = false;
+                banner.className = 'alert-bar alert-bar--bad';
+                bannerTitle.innerText = 'Bahaya radiasi tinggi terdeteksi';
+                bannerDesc.innerText = `Laju radiasi mencapai ${cpm} CPM (${radiation.toFixed(2)} µSv/h). Gunakan pelindung timbal dan lakukan evakuasi.`;
+                bannerBadge.className = 'chip chip--lg chip--bad';
+                bannerBadge.innerText = 'Berbahaya';
             }
 
-            // Progress bar max 300 CPM
-            const pct = Math.min(100, Math.max(3, (cpm / 300) * 100));
-            radProgress.style.width = `${pct}%`;
+            const ratio = Math.min(1, Math.max(0.02, cpm / 300));
+            radProgress.style.transform = `scaleX(${ratio})`;
         }
 
-        // 4. RESET TAMPILAN KE KONDISI KOSONG / OFFLINE (TIDAK NYOLOK)
-        function setDisconnectedState(lastData, secondsAgo) {
+        // 4. Disconnected / offline instrument state
+        function setDisconnectedState(lastData) {
+            const indicator = document.getElementById('esp-status-indicator');
             const espDot = document.getElementById('esp-dot');
             const espText = document.getElementById('esp-status-text');
-            espDot.className = 'w-2 h-2 rounded-full bg-rose-500';
-            espText.className = 'text-rose-600 font-semibold flex items-center gap-1';
-            espText.innerText = 'ESP32 Offline (Tidak Nyolok / Terputus)';
+            indicator.className = 'sensor-pill sensor-pill--offline';
+            espDot.className = 'sensor-dot sensor-dot--offline';
+            espText.innerText = 'ESP32 offline (tidak terhubung)';
 
             const badge = document.getElementById('status-badge');
-            const icon = document.getElementById('status-icon');
             const text = document.getElementById('status-text');
             const desc = document.getElementById('status-desc');
             const cardBox = document.getElementById('card-status-box');
             const banner = document.getElementById('status-alert-banner');
             const radProgress = document.getElementById('radiation-progress');
 
-            badge.className =
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-base font-extrabold uppercase bg-slate-100 text-slate-500 border border-slate-300';
-            cardBox.className = 'bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between';
-            icon.className = 'fa-solid fa-power-off text-rose-500';
-            text.innerText = 'ALAT OFFLINE';
-            desc.innerText =
-                'Alat deteksi (ESP32 / Sensor GM / DHT22) tidak dicolok / terputus. Dashboard tidak melakukan deteksi mandiri.';
-            radProgress.style.width = '0%';
-            radProgress.className = 'bg-slate-300 h-full transition-all duration-300';
+            badge.className = 'chip chip--lg';
+            cardBox.className = 'dosimeter-lead';
+            text.innerText = 'Alat offline';
+            desc.innerText = 'Alat deteksi (ESP32, sensor GM, DHT22) tidak terhubung. Konsol tidak membuat angka pembacaan secara mandiri.';
+            radProgress.className = 'scale-meter__fill';
+            radProgress.style.transform = 'scaleX(0)';
+            if (banner) banner.hidden = true;
 
-            // Sembunyikan banner peringatan radiasi saat alat offline
-            if (banner) {
-                banner.classList.add('hidden');
-                banner.classList.remove('flex');
-            }
-
-            // Reset kartu nilai ke status non-aktif (menunjukkan dashboard tidak mengarang nilai saat alat mati)
             const cpmEl = document.getElementById('cpm-value');
-            cpmEl.innerText = '--';
-            cpmEl.className = 'mono-font text-3xl sm:text-4xl font-extrabold text-slate-400';
-            document.getElementById('radiation-value').innerText = '--';
+            cpmEl.innerText = 'N/A';
+            cpmEl.className = 'reading-figure reading-figure--muted';
+            document.getElementById('radiation-value').innerText = 'N/A';
 
             const tempEl = document.getElementById('temp-value');
-            tempEl.innerText = '--';
-            tempEl.className = 'mono-font text-3xl sm:text-4xl font-extrabold text-slate-400';
-            document.getElementById('temp-f-value').innerText = '--';
+            tempEl.innerText = 'N/A';
+            tempEl.className = 'env-figure env-figure--muted';
+            document.getElementById('temp-f-value').innerText = 'N/A';
             const tempStatusEl = document.getElementById('temp-status-text');
-            tempStatusEl.innerText = 'Alat Tidak Terhubung';
-            tempStatusEl.className = 'font-semibold text-slate-400';
+            tempStatusEl.innerText = 'Alat tidak terhubung';
+            tempStatusEl.className = 'text-muted';
 
             const humEl = document.getElementById('humidity-value');
-            humEl.innerText = '--';
-            humEl.className = 'mono-font text-3xl sm:text-4xl font-extrabold text-slate-400';
+            humEl.innerText = 'N/A';
+            humEl.className = 'env-figure env-figure--muted';
             const humStatusEl = document.getElementById('humidity-status-text');
-            humStatusEl.innerText = 'Alat Tidak Terhubung';
-            humStatusEl.className = 'font-bold text-slate-400';
+            humStatusEl.innerText = 'Alat tidak terhubung';
+            humStatusEl.className = 'text-muted';
 
             const lastUpdateEl = document.getElementById('last-update-time');
             if (lastData && lastData.time) {
-                lastUpdateEl.innerText = `${lastData.time} (Offline - Rekaman Terakhir Tersimpan)`;
+                lastUpdateEl.innerText = `${lastData.time} WIB (rekaman terakhir, perangkat offline)`;
             } else {
-                lastUpdateEl.innerText = 'Alat Belum Pernah Terhubung';
+                lastUpdateEl.innerText = 'Perangkat belum pernah terhubung';
             }
         }
 
         function setEmptyState() {
-            setDisconnectedState(null, 0);
+            setDisconnectedState(null);
         }
 
-        // 5. MEMASUKKAN BARIS KE TABEL LOG
+        // 5. Prepend a sensor record to the audit log table
         function prependTableRow(item) {
             const tbody = document.getElementById('telemetry-table-body');
-
-            if (tbody.children.length === 1 && tbody.children[0].innerText.includes('Belum ada data')) {
+            if (tbody.children.length === 1 && tbody.children[0].querySelector('.data-table__empty')) {
                 tbody.innerHTML = '';
             }
 
-            const cpmVal = parseInt(item.cpm || item.raw || 0);
+            const cpmVal = parseInt(item.cpm || item.raw || 0, 10);
             const radVal = Number(item.radiation || (cpmVal / 153.8)).toFixed(3);
             const statusUpper = (item.status || 'AMAN').toUpperCase();
-            const dateVal = item.date || (item.timestamp ? item.timestamp.split(' ')[0] : '-');
-            const timeVal = item.time || (item.timestamp ? item.timestamp.split(' ')[1] : '-');
+            const dateVal = escapeHtml(item.date || (item.timestamp ? item.timestamp.split(' ')[0] : 'N/A'));
+            const timeVal = escapeHtml(item.time || (item.timestamp ? item.timestamp.split(' ')[1] : 'N/A'));
 
-            let badgeHtml = '';
-            if (statusUpper === 'AMAN') {
-                badgeHtml =
-                    '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">AMAN</span>';
-            } else if (statusUpper === 'WASPADA' || statusUpper === 'SEDANG') {
-                badgeHtml =
-                    '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">WASPADA</span>';
-            } else {
-                badgeHtml =
-                    '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[10px]">BERBAHAYA</span>';
+            let statusChip = '<span class="chip chip--ok">Aman</span>';
+            let cpmClass = 'measured text-ok';
+            if (statusUpper === 'WASPADA' || statusUpper === 'SEDANG') {
+                statusChip = '<span class="chip chip--accent">Waspada</span>';
+                cpmClass = 'measured text-warn';
+            } else if (statusUpper !== 'AMAN') {
+                statusChip = '<span class="chip chip--bad">Berbahaya</span>';
+                cpmClass = 'measured text-bad';
             }
 
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-50 transition-colors';
-            tr.innerHTML = `
-                <td class="py-2.5 px-3 text-slate-600 font-medium whitespace-nowrap">${dateVal}</td>
-                <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${timeVal}</td>
-                <td class="py-2.5 px-3 font-bold ${statusUpper === 'BERBAHAYA' ? 'text-rose-600' : statusUpper === 'WASPADA' || statusUpper === 'SEDANG' ? 'text-amber-600' : 'text-emerald-600'} whitespace-nowrap">${cpmVal} CPM</td>
-                <td class="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">${radVal} µSv/h</td>
-                <td class="py-2.5 px-3 whitespace-nowrap">${badgeHtml}</td>
-                <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">${item.temperature !== null && item.temperature !== undefined ? Number(item.temperature).toFixed(1) + '°C' : '-'}</td>
-                <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">${item.humidity !== null && item.humidity !== undefined ? Number(item.humidity).toFixed(1) + '%' : '-'}</td>
-            `;
+            const tempStr = item.temperature !== null && item.temperature !== undefined
+                ? `${Number(item.temperature).toFixed(1)} °C` : 'N/A';
+            const humStr = item.humidity !== null && item.humidity !== undefined
+                ? `${Number(item.humidity).toFixed(1)} %` : 'N/A';
 
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="measured">${dateVal}</td>
+                <td class="measured text-ink">${timeVal}</td>
+                <td class="${cpmClass}">${cpmVal} CPM</td>
+                <td class="measured">${radVal} µSv/h</td>
+                <td>${statusChip}</td>
+                <td class="measured">${tempStr}</td>
+                <td class="measured">${humStr}</td>
+            `;
             tbody.insertBefore(tr, tbody.firstChild);
 
             while (tbody.children.length > 25) {
@@ -740,66 +660,64 @@
             }
         }
 
-        // 6. FETCH DATA TERBARU DARI DATABASE MYSQL (POLLING REALTIME TIAP 1.5 DETIK)
+        // 6. Real-time polling every 1.5s
         async function fetchLatestData() {
             try {
                 const response = await fetch('/api/data-sensor/latest');
                 if (!response.ok) return;
                 const result = await response.json();
 
-                // HANYA jika alat online dan aktif mengirim data (nyolok)
                 if (result.has_data && result.data && result.is_online) {
+                    const indicator = document.getElementById('esp-status-indicator');
                     const espDot = document.getElementById('esp-dot');
                     const espText = document.getElementById('esp-status-text');
-                    espDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
-                    espText.className = 'text-emerald-700 font-semibold';
-                    espText.innerText = 'ESP32 Online (Live Terhubung)';
+                    indicator.className = 'sensor-pill sensor-pill--online';
+                    espDot.className = 'sensor-dot sensor-dot--online';
+                    espText.innerText = 'ESP32 online, menerima data';
 
                     const data = result.data;
-                    const cpmVal = parseInt(data.cpm || data.raw || 0);
+                    const cpmVal = parseInt(data.cpm || data.raw || 0, 10);
                     const radVal = Number(data.radiation || (cpmVal / 153.8));
-                    document.getElementById('last-update-time').innerText = data.time + ' WIB (Live Terdeteksi)';
+                    document.getElementById('last-update-time').innerText = `${data.time} WIB (aktif)`;
 
-                    // Update Nilai CPM & Dosis µSv/h dari sensor fisik GM
                     const cpmEl = document.getElementById('cpm-value');
                     cpmEl.innerText = cpmVal;
-                    cpmEl.className = 'mono-font text-3xl sm:text-4xl font-extrabold text-slate-900';
+                    cpmEl.className = 'reading-figure';
                     document.getElementById('radiation-value').innerText = radVal.toFixed(3);
 
-                    // Update Status Aman/Waspada/Bahaya berdasarkan pembacaan alat sensor
                     updateStatusUI(data.status, cpmVal, radVal);
 
-                    // Update Suhu & Kelembapan dari sensor DHT22
                     if (data.temperature !== null && data.temperature !== undefined) {
                         const temp = Number(data.temperature);
                         const tempEl = document.getElementById('temp-value');
                         tempEl.innerText = temp.toFixed(1);
-                        tempEl.className = 'mono-font text-3xl sm:text-4xl font-extrabold text-slate-900';
+                        tempEl.className = 'env-figure';
                         document.getElementById('temp-f-value').innerText = ((temp * 9 / 5) + 32).toFixed(1);
 
                         let tempDesc = 'Normal';
-                        if (temp > 33) tempDesc = 'Hangat / Panas';
-                        else if (temp < 20) tempDesc = 'Sejuk';
+                        let tempCls = 'text-ok';
+                        if (temp > 33) { tempDesc = 'Hangat'; tempCls = 'text-warn'; }
+                        else if (temp < 20) { tempDesc = 'Sejuk'; tempCls = 'text-cool'; }
                         const tempStatusEl = document.getElementById('temp-status-text');
                         tempStatusEl.innerText = tempDesc;
-                        tempStatusEl.className = 'font-semibold text-emerald-600';
+                        tempStatusEl.className = tempCls;
                     }
 
                     if (data.humidity !== null && data.humidity !== undefined) {
                         const hum = Number(data.humidity);
                         const humEl = document.getElementById('humidity-value');
                         humEl.innerText = hum.toFixed(1);
-                        humEl.className = 'mono-font text-3xl sm:text-4xl font-extrabold text-slate-900';
+                        humEl.className = 'env-figure';
 
                         let humDesc = 'Optimal';
-                        if (hum < 40) humDesc = 'Kering';
-                        else if (hum > 70) humDesc = 'Lembap Tinggi';
+                        let humCls = 'text-ok';
+                        if (hum < 40) { humDesc = 'Kering'; humCls = 'text-warn'; }
+                        else if (hum > 70) { humDesc = 'Lembap tinggi'; humCls = 'text-warn'; }
                         const humStatusEl = document.getElementById('humidity-status-text');
                         humStatusEl.innerText = humDesc;
-                        humStatusEl.className = 'font-bold text-slate-700';
+                        humStatusEl.className = humCls;
                     }
 
-                    // Tambahkan data baru ke riwayat tabel & grafik jika ID berbeda
                     if (data.id !== state.lastId) {
                         state.lastId = data.id;
                         prependTableRow(data);
@@ -808,31 +726,35 @@
                         if (state.chart) {
                             state.chart.data.labels.push(data.time);
                             state.chart.data.datasets[0].data.push(cpmVal);
-                            state.chart.data.datasets[1].data.push(data.temperature !== null ? Number(data
-                                .temperature) : null);
-
                             if (state.chart.data.labels.length > 20) {
                                 state.chart.data.labels.shift();
                                 state.chart.data.datasets[0].data.shift();
-                                state.chart.data.datasets[1].data.shift();
                             }
                             state.chart.update();
                         }
+
+                        if (state.tempChart) {
+                            state.tempChart.data.labels.push(data.time);
+                            state.tempChart.data.datasets[0].data.push(
+                                data.temperature !== null ? Number(data.temperature) : null
+                            );
+                            if (state.tempChart.data.labels.length > 20) {
+                                state.tempChart.data.labels.shift();
+                                state.tempChart.data.datasets[0].data.shift();
+                            }
+                            state.tempChart.update();
+                        }
                     }
-
                 } else {
-                    // Jika alat TIDAK nyolok / tidak kirim data baru:
-                    // Dashboard TIDAK menampilkan status online dan TIDAK menampilkan deteksi aktif!
-                    setDisconnectedState(result.data, result.last_seen_seconds_ago);
+                    setDisconnectedState(result.data);
                 }
-
             } catch (err) {
-                console.error("Gagal mengambil data sensor:", err);
-                setDisconnectedState(null, 0);
+                console.error('Gagal mengambil data sensor:', err);
+                setDisconnectedState(null);
             }
         }
 
-        // 7. LOAD RIWAYAT DATABASE PERTAMA KALI
+        // 7. Initial history fetch
         async function loadInitialHistory() {
             try {
                 const res = await fetch('/api/data-sensor/history?limit=15');
@@ -847,7 +769,7 @@
                     const temps = [];
 
                     result.data.forEach(item => {
-                        const cpmVal = parseInt(item.cpm || item.raw || 0);
+                        const cpmVal = parseInt(item.cpm || item.raw || 0, 10);
                         labels.push(item.time);
                         cpmData.push(cpmVal);
                         temps.push(item.temperature !== null ? Number(item.temperature) : null);
@@ -857,26 +779,30 @@
                     });
 
                     if (state.chart) {
-                        state.chart.data.labels = labels;
+                        state.chart.data.labels = [...labels];
                         state.chart.data.datasets[0].data = cpmData;
-                        state.chart.data.datasets[1].data = temps;
                         state.chart.update();
+                    }
+                    if (state.tempChart) {
+                        state.tempChart.data.labels = [...labels];
+                        state.tempChart.data.datasets[0].data = temps;
+                        state.tempChart.update();
                     }
                 } else {
                     setEmptyState();
                 }
             } catch (e) {
-                console.error("Gagal load history:", e);
+                console.error('Gagal memuat riwayat:', e);
                 setEmptyState();
             }
         }
 
-        // 8. FUNGSI KOSONGKAN SELURUH DATA DASHBOARD (ADMIN)
+        // 8. Clear all records (Admin only)
         async function clearAllData() {
             if (!confirm('Apakah Anda yakin ingin mengosongkan seluruh riwayat data radiasi di database?')) return;
 
             try {
-                const res = await fetch('/api/data-sensor/clear', {
+                await fetch('/api/data-sensor/clear', {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -890,9 +816,8 @@
                 const tbody = document.getElementById('telemetry-table-body');
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" class="py-8 text-center text-slate-400 font-sans text-xs">
-                            <i class="fa-solid fa-inbox text-slate-300 text-2xl block mb-2"></i>
-                            Belum ada data dari ESP32. Hubungkan alat untuk mulai menerima data...
+                        <td colspan="7" class="data-table__empty">
+                            Belum ada data dari ESP32. Hubungkan perangkat sensor untuk mulai merekam pembacaan.
                         </td>
                     </tr>
                 `;
@@ -900,21 +825,25 @@
                 if (state.chart) {
                     state.chart.data.labels = [];
                     state.chart.data.datasets[0].data = [];
-                    state.chart.data.datasets[1].data = [];
                     state.chart.update();
+                }
+                if (state.tempChart) {
+                    state.tempChart.data.labels = [];
+                    state.tempChart.data.datasets[0].data = [];
+                    state.tempChart.update();
                 }
 
                 setEmptyState();
             } catch (err) {
-                console.error("Gagal mengosongkan data:", err);
+                console.error('Gagal mengosongkan data:', err);
                 window.location.href = '/dashboard?clear=1';
             }
         }
 
-        // 9. EKSPOR DATA KE CSV
+        // 9. Export CSV
         function exportToCSV() {
             if (state.historyRecords.length === 0) {
-                alert('Belum ada data untuk diekspor!');
+                alert('Belum ada data untuk diekspor.');
                 return;
             }
 
@@ -924,13 +853,10 @@
                 const radVal = Number(r.radiation || (cpmVal / 153.8)).toFixed(3);
                 const dateVal = r.date || (r.timestamp ? r.timestamp.split(' ')[0] : '');
                 const timeVal = r.time || (r.timestamp ? r.timestamp.split(' ')[1] : '');
-                csv +=
-                    `"${dateVal}","${timeVal}","${cpmVal}","${radVal}","${r.status}","${r.temperature ?? ''}","${r.humidity ?? ''}"\r\n`;
+                csv += `"${dateVal}","${timeVal}","${cpmVal}","${radVal}","${r.status}","${r.temperature ?? ''}","${r.humidity ?? ''}"\r\n`;
             });
 
-            const blob = new Blob([csv], {
-                type: 'text/csv;charset=utf-8;'
-            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -939,42 +865,41 @@
             URL.revokeObjectURL(url);
         }
 
-        // Jalankan saat halaman siap
         window.addEventListener('DOMContentLoaded', async () => {
             setEmptyState();
             initChart();
             await loadInitialHistory();
             await fetchLatestData();
-
-            // Interval Real-Time Polling setiap 1.5 detik
             setInterval(fetchLatestData, 1500);
         });
 
-        // ==========================================
-        // FITUR MANAJEMEN PENGGUNA & ROLE (ADMIN)
-        // ==========================================
+        // Admin user management modal
         function openUserModal() {
             const modal = document.getElementById('user-modal');
             if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
+                modal.classList.add('is-open');
                 loadUsersList();
             }
         }
 
         function closeUserModal() {
             const modal = document.getElementById('user-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
+            if (modal) modal.classList.remove('is-open');
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeUserModal();
+        });
+
+        document.addEventListener('click', (e) => {
+            const modal = document.getElementById('user-modal');
+            if (modal && e.target === modal) closeUserModal();
+        });
 
         async function loadUsersList() {
             const tbody = document.getElementById('user-list-tbody');
             if (!tbody) return;
-            tbody.innerHTML =
-                '<tr><td colspan="3" class="py-6 text-center text-slate-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1.5 text-indigo-500"></i> Memuat daftar akun...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="3" class="data-table__empty">Memuat daftar akun…</td></tr>';
 
             try {
                 const res = await fetch('/admin/users');
@@ -982,46 +907,40 @@
                 if (result.status === 'success' && result.data) {
                     tbody.innerHTML = '';
                     result.data.forEach(u => {
+                        const safeUser = escapeHtml(u.username);
                         const tr = document.createElement('tr');
-                        tr.className = 'hover:bg-slate-50 transition border-b border-slate-100 last:border-b-0';
 
-                        const roleBadge = u.is_admin ?
-                            '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200"><i class="fa-solid fa-crown text-[8px] text-rose-500"></i>ADMIN</span>' :
-                            '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">User Biasa</span>';
+                        const roleBadge = u.is_admin
+                            ? '<span class="chip chip--accent">Admin</span>'
+                            : '<span class="chip">User biasa</span>';
 
                         let actionBtn = '';
                         if (u.is_current) {
-                            actionBtn =
-                                '<span class="text-[10px] text-indigo-600 font-semibold italic bg-indigo-50 px-2 py-1 rounded-md">Akun Anda</span>';
+                            actionBtn = '<span class="panel-sub">Akun aktif</span>';
                         } else if (u.is_admin) {
-                            actionBtn =
-                                `<button onclick="changeRole('${u.username}', 'user')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 text-[11px] font-semibold transition flex items-center gap-1 ml-auto"><i class="fa-solid fa-arrow-down text-[9px]"></i> Turunkan ke User</button>`;
+                            actionBtn = `<button type="button" onclick="changeRole('${safeUser}', 'user')" class="btn btn--quiet btn--sm">Turunkan ke user</button>`;
                         } else {
-                            actionBtn =
-                                `<button onclick="changeRole('${u.username}', 'admin')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold transition flex items-center gap-1 ml-auto shadow-sm"><i class="fa-solid fa-crown text-[9px]"></i> Jadikan Admin</button>`;
+                            actionBtn = `<button type="button" onclick="changeRole('${safeUser}', 'admin')" class="btn btn--sm">Jadikan admin</button>`;
                         }
 
                         tr.innerHTML = `
-                            <td class="py-3 px-3 font-bold text-slate-800">
-                                ${u.username} ${u.is_current ? '<span class="text-[10px] font-normal text-indigo-600 ml-1">(Login)</span>' : ''}
-                            </td>
-                            <td class="py-3 px-3">${roleBadge}</td>
-                            <td class="py-3 px-3 text-right">${actionBtn}</td>
+                            <td class="measured text-ink">${safeUser}</td>
+                            <td>${roleBadge}</td>
+                            <td>${actionBtn}</td>
                         `;
                         tbody.appendChild(tr);
                     });
                 }
             } catch (err) {
-                tbody.innerHTML =
-                    '<tr><td colspan="3" class="py-4 text-center text-rose-500 text-xs font-semibold">Gagal memuat pengguna. Coba refresh kembali.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="3" class="data-table__empty text-bad">Gagal memuat pengguna. Coba muat ulang.</td></tr>';
             }
         }
 
         async function changeRole(username, newRole) {
-            const roleName = newRole === 'admin' ? 'ADMINISTRATOR (Bisa Mengatur Seluruh Dashboard)' :
-                'USER BIASA (Hanya Bisa Melihat)';
-            if (!confirm(`Apakah Anda yakin ingin mengubah hak akses pengguna '${username}' menjadi ${roleName}?`))
-                return;
+            const roleName = newRole === 'admin'
+                ? 'Administrator (akses penuh)'
+                : 'User biasa (lihat saja)';
+            if (!confirm(`Ubah hak akses pengguna '${username}' menjadi ${roleName}?`)) return;
 
             try {
                 const res = await fetch(`/admin/users/${encodeURIComponent(username)}/role`, {
@@ -1031,118 +950,28 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
-                    body: JSON.stringify({
-                        role: newRole
-                    })
+                    body: JSON.stringify({ role: newRole })
                 });
 
                 const result = await res.json();
                 const alertBox = document.getElementById('modal-alert');
                 if (result.status === 'success') {
-                    alertBox.className =
-                        'px-5 py-2.5 text-xs font-semibold bg-emerald-50 text-emerald-800 border-b border-emerald-100 flex items-center gap-2';
-                    alertBox.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> ${result.message}`;
-                    alertBox.classList.remove('hidden');
+                    alertBox.className = 'modal-alert modal-alert--ok';
+                    alertBox.textContent = result.message;
+                    alertBox.hidden = false;
                     await loadUsersList();
                 } else {
-                    alertBox.className =
-                        'px-5 py-2.5 text-xs font-semibold bg-rose-50 text-rose-800 border-b border-rose-100 flex items-center gap-2';
-                    alertBox.innerHTML =
-                        `<i class="fa-solid fa-circle-exclamation text-rose-600"></i> ${result.message}`;
-                    alertBox.classList.remove('hidden');
+                    alertBox.className = 'modal-alert modal-alert--bad';
+                    alertBox.textContent = result.message;
+                    alertBox.hidden = false;
                 }
                 setTimeout(() => {
-                    if (alertBox) alertBox.classList.add('hidden');
+                    if (alertBox) alertBox.hidden = true;
                 }, 5000);
             } catch (e) {
-                alert("Gagal mengubah role pengguna: " + e.message);
+                alert('Gagal mengubah role pengguna: ' + e.message);
             }
         }
     </script>
-
-    @if (Auth::user()->isAdmin())
-        <!-- MODAL POPUP MANAJEMEN PENGGUNA (KHUSUS ADMIN) -->
-        <div id="user-modal"
-            class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
-            <div
-                class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] animate-in fade-in duration-200">
-                <!-- Modal Header -->
-                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm shadow-sm">
-                            <i class="fa-solid fa-users-gear text-base"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-sm text-slate-900">Manajemen Pengguna & Role</h3>
-                            <p class="text-[11px] text-slate-500">Atur hak akses Administrator dan Pengguna Biasa</p>
-                        </div>
-                    </div>
-                    <button onclick="closeUserModal()"
-                        class="text-slate-400 hover:text-slate-600 text-base p-1.5 rounded-lg hover:bg-slate-100 transition">
-                        <i class="fa-solid fa-xmark text-lg"></i>
-                    </button>
-                </div>
-
-                <!-- Alert Box Pesan Hasil Perubahan di Modal -->
-                <div id="modal-alert" class="hidden px-5 py-2.5 text-xs font-medium"></div>
-
-                <!-- Modal Body (Tabel Pengguna) -->
-                <div class="p-5 overflow-y-auto flex-1">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Daftar Akun
-                            Pengguna</span>
-                        <button onclick="loadUsersList()"
-                            class="text-[11px] text-indigo-600 hover:text-indigo-800 flex items-center gap-1 font-semibold transition">
-                            <i class="fa-solid fa-arrows-rotate"></i> Muat Ulang
-                        </button>
-                    </div>
-
-                    <div class="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                        <table class="w-full text-left text-xs">
-                            <thead
-                                class="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase text-[10px]">
-                                <tr>
-                                    <th class="py-2.5 px-3">Username</th>
-                                    <th class="py-2.5 px-3">Hak Akses (Role)</th>
-                                    <th class="py-2.5 px-3 text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="user-list-tbody" class="divide-y divide-slate-100 font-sans">
-                                <tr>
-                                    <td colspan="3" class="py-6 text-center text-slate-400 text-xs">
-                                        <i class="fa-solid fa-spinner fa-spin mr-1.5 text-indigo-500"></i> Memuat
-                                        daftar akun...
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div
-                        class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 space-y-1.5">
-                        <div class="font-bold text-slate-700 flex items-center gap-1.5">
-                            <i class="fa-solid fa-shield-halved text-indigo-600"></i> Penjelasan Hak Akses:
-                        </div>
-                        <ul class="list-disc list-inside space-y-1 text-slate-600 leading-relaxed">
-                            <li><strong class="text-rose-700">Admin:</strong> Memiliki kontrol penuh, bisa mengosongkan
-                                data radiasi, dan dapat menjadikan user biasa sebagai Admin.</li>
-                            <li><strong class="text-slate-700">User Biasa:</strong> Hanya dapat melihat data, status
-                                radiasi, grafik, dan riwayat log secara real-time (View-Only).</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Modal Footer -->
-                <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
-                    <button onclick="closeUserModal()"
-                        class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold transition shadow-sm">
-                        Tutup
-                    </button>
-                </div>
-            </div>
-        </div>
-    @endif
 </body>
-
 </html>
