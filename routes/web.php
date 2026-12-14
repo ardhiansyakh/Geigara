@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TelemetryController;
@@ -66,26 +65,3 @@ Route::get('/api/telemetry/history', [TelemetryController::class, 'history']);
 // 4. Mengosongkan seluruh isi data sensor (Reset Database)
 Route::match(['get', 'post'], '/api/data-sensor/clear', [TelemetryController::class, 'clear'])->name('api.sensor.clear');
 Route::match(['get', 'post'], '/api/telemetry/clear', [TelemetryController::class, 'clear']);
-
-// 5. Endpoint satu-kali untuk migrasi & seed database di Vercel
-// Nonaktif otomatis (404) apabila env MIGRATE_SECRET tidak diset
-Route::post('/api/setup-db', function (\Illuminate\Http\Request $request) {
-    $secret = (string) env('MIGRATE_SECRET', '');
-    $provided = (string) $request->header('X-Migrate-Secret', '');
-
-    if ($secret === '' || !hash_equals($secret, $provided)) {
-        abort(404);
-    }
-
-    Artisan::call('migrate', ['--force' => true]);
-    $migrateOut = Artisan::output();
-
-    Artisan::call('db:seed', ['--force' => true]);
-    $seedOut = Artisan::output();
-
-    return response()->json([
-        'status'  => 'success',
-        'migrate' => trim($migrateOut),
-        'seed'    => trim($seedOut),
-    ]);
-});
