@@ -145,7 +145,7 @@ class TelemetryController extends Controller
         $deviceId    = $request->input('device_id',
                        $request->input('device', 'ESP32-Geiger01'));
 
-        // 5. Simpan ke MySQL
+        // 5. Simpan ke Database
         $log = RadiationLog::create([
             'cpm'         => $cpm,
             'radiation'   => $radiation,
@@ -156,9 +156,6 @@ class TelemetryController extends Controller
             'humidity'    => $humidity    !== null ? (float) $humidity    : null,
             'device_id'   => $deviceId,
         ]);
-
-        // Simpan waktu heartbeat ESP32 terakhir (Unix Epoch)
-        @file_put_contents(storage_path('framework/esp32_heartbeat.txt'), time());
 
         return response()->json([
             'status'  => 'success',
@@ -209,18 +206,11 @@ class TelemetryController extends Controller
             ]);
         }
 
-        // Cek status online via heartbeat file dan timestamp database (bebas isu selisih timezone)
-        $currentTime   = time();
-        $heartbeatFile = storage_path('framework/esp32_heartbeat.txt');
-
-        if (file_exists($heartbeatFile)) {
-            $lastHeartbeat = (int) @file_get_contents($heartbeatFile);
-            $diffSeconds   = max(0, $currentTime - $lastHeartbeat);
-        } elseif ($log && $log->created_at) {
-            $diffSeconds   = (int) abs($currentTime - $log->created_at->timestamp);
-        } else {
-            $diffSeconds   = 999999;
-        }
+        // Cek status online via timestamp database (aman untuk serverless/Vercel & bebas selisih timezone)
+        $currentTime = time();
+        $diffSeconds = ($log && $log->created_at)
+            ? max(0, $currentTime - $log->created_at->timestamp)
+            : 999999;
 
         // ESP32 dianggap online HANYA jika ada kiriman data baru dalam 10 detik terakhir.
         // Begitu ESP32 dicabut/mati, dalam hitungan detik (maks 10 dtk) dashboard langsung otomatis berubah OFFLINE!

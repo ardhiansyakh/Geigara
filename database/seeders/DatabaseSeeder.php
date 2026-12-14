@@ -30,17 +30,23 @@ class DatabaseSeeder extends Seeder
         }
 
         $passwordHash = Hash::make('password123');
+        $wrappedKey = DB::connection()->getQueryGrammar()->wrap($userKey);
 
         // 3. Cek apakah user admin sudah ada di database
         $existing = DB::table($table)
-            ->whereRaw('LOWER(TRIM(' . $userKey . ')) = ?', ['admin'])
+            ->whereRaw('LOWER(TRIM(' . $wrappedKey . ')) = ?', ['admin'])
             ->first();
 
         if ($existing) {
-            // Jika user admin sudah ada, cukup update passwordnya agar tidak terjadi UNIQUE constraint error
+            // Jika user admin sudah ada, cukup update password & role agar tidak terjadi UNIQUE constraint error
+            $updateData = ['password' => $passwordHash];
+            if (in_array('role', $columns)) {
+                $updateData['role'] = 'admin';
+            }
+
             DB::table($table)
-                ->whereRaw('LOWER(TRIM(' . $userKey . ')) = ?', ['admin'])
-                ->update(['password' => $passwordHash]);
+                ->whereRaw('LOWER(TRIM(' . $wrappedKey . ')) = ?', ['admin'])
+                ->update($updateData);
         } else {
             // Jika belum ada, lakukan insert dengan pengaman try-catch
             try {
@@ -53,12 +59,21 @@ class DatabaseSeeder extends Seeder
                     $insertData['email'] = 'admin@monitoring.local';
                 }
 
+                if (in_array('role', $columns)) {
+                    $insertData['role'] = 'admin';
+                }
+
                 DB::table($table)->insert($insertData);
             } catch (\Exception $e) {
-                // Fallback jika ada bentrok unique index di SQLite
+                // Fallback jika ada bentrok unique index
+                $updateData = ['password' => $passwordHash];
+                if (in_array('role', $columns)) {
+                    $updateData['role'] = 'admin';
+                }
+
                 DB::table($table)
-                    ->whereRaw('LOWER(' . $userKey . ') LIKE ?', ['%admin%'])
-                    ->update(['password' => $passwordHash]);
+                    ->whereRaw('LOWER(' . $wrappedKey . ') LIKE ?', ['%admin%'])
+                    ->update($updateData);
             }
         }
     }

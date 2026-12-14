@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * UserController
@@ -75,7 +76,7 @@ class UserController extends Controller
         }
 
         /** @var \App\Models\User|null $targetUser */
-        $targetUser = User::where('user', $username)->first();
+        $targetUser = $this->findByUsername($username);
 
         if (!$targetUser) {
             return response()->json([
@@ -152,7 +153,7 @@ class UserController extends Controller
         }
 
         /** @var \App\Models\User|null $user */
-        $user = User::where('user', $username)->first();
+        $user = $this->findByUsername($username);
 
         if (!$user) {
             return response()->json([
@@ -167,5 +168,27 @@ class UserController extends Controller
             'status'  => 'success',
             'message' => "Pengguna '{$username}' berhasil dihapus.",
         ]);
+    }
+
+    /**
+     * Cari user secara fleksibel di kolom yang tersedia (user / username / name / email)
+     */
+    private function findByUsername(string $username): ?User
+    {
+        $table   = (new User())->getTable();
+        $columns = Schema::getColumnListing($table);
+
+        return User::where(function ($query) use ($username, $columns) {
+            $matched = false;
+            foreach (['user', 'username', 'name', 'email'] as $col) {
+                if (in_array($col, $columns, true)) {
+                    $query->orWhere($col, $username);
+                    $matched = true;
+                }
+            }
+            if (!$matched) {
+                $query->whereRaw('1 = 0');
+            }
+        })->first();
     }
 }

@@ -71,15 +71,23 @@ class AuthController extends Controller
 
         // Fallback case-insensitive jika belum ketemu
         if (!$user) {
-            $user = User::where(function ($query) use ($loginInput, $columns) {
+            $grammar = DB::connection()->getQueryGrammar();
+            $user = User::where(function ($query) use ($loginInput, $columns, $grammar) {
+                $matched = false;
                 if (in_array('user', $columns)) {
-                    $query->orWhereRaw('LOWER(user) = ?', [strtolower($loginInput)]);
+                    $query->orWhereRaw('LOWER(' . $grammar->wrap('user') . ') = ?', [strtolower($loginInput)]);
+                    $matched = true;
                 }
                 if (in_array('username', $columns)) {
-                    $query->orWhereRaw('LOWER(username) = ?', [strtolower($loginInput)]);
+                    $query->orWhereRaw('LOWER(' . $grammar->wrap('username') . ') = ?', [strtolower($loginInput)]);
+                    $matched = true;
                 }
                 if (in_array('name', $columns)) {
-                    $query->orWhereRaw('LOWER(name) = ?', [strtolower($loginInput)]);
+                    $query->orWhereRaw('LOWER(' . $grammar->wrap('name') . ') = ?', [strtolower($loginInput)]);
+                    $matched = true;
+                }
+                if (!$matched) {
+                    $query->whereRaw('1 = 0');
                 }
             })->first();
         }
