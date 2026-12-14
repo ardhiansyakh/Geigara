@@ -212,9 +212,9 @@ class TelemetryController extends Controller
             ? max(0, $currentTime - $log->created_at->timestamp)
             : 999999;
 
-        // ESP32 dianggap online HANYA jika ada kiriman data baru dalam 10 detik terakhir.
-        // Begitu ESP32 dicabut/mati, dalam hitungan detik (maks 10 dtk) dashboard langsung otomatis berubah OFFLINE!
-        $isOnline = $diffSeconds <= 10;
+        // ESP32 mengirim data setiap 10 detik (jedaKirim = 10000 ms) + jeda HTTPS ~1-2 detik.
+        // Ambang 25 detik menjaga status tetap stabil ONLINE tanpa berkedip, dan otomatis OFFLINE begitu alat mati.
+        $isOnline = $diffSeconds <= 25;
 
         $cpm       = (int)   ($log->cpm       ?? $log->raw ?? 0);
         $radiation = (float) ($log->radiation ?? round($cpm / 153.8, 3));
